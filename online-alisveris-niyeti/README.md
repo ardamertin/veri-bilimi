@@ -57,12 +57,12 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
    python src/veri_kontrol.py
    ```
 
-4. Notebook'u çalıştırın (`notebooks/proje.ipynb`; şu an Aşama 1: veri hazırlama, sonraki aşamalar ilerleyen PR'larda eklenecek).
+4. Notebook'u çalıştırın (`notebooks/proje.ipynb`; şu an veri hazırlama, EDA ve CV ile model karşılaştırması; sonraki aşamalar ilerleyen PR'larda eklenecek). Model bölümleri birkaç dakika sürebildiği için hücre başına zaman aşımı 900 sn verilir.
 
    Baştan sona, çıktıları dosyaya yazarak:
 
    ```powershell
-   jupyter nbconvert --to notebook --execute --inplace notebooks/proje.ipynb
+   jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=900 notebooks/proje.ipynb
    ```
 
    Etkileşimli açmak için:
