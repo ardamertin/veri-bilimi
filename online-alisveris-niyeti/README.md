@@ -10,18 +10,21 @@ Oturum davranışı verilerinden (ziyaret edilen sayfa türleri, sayfalarda geç
 
 - **Ad:** UCI Machine Learning Repository — *Online Shoppers Purchasing Intention Dataset*
 - **Görev:** İkili sınıflandırma (hedef: `Revenue`)
-- **Kaynak ve lisans:** PR 2'de doldurulacak.
+- **Kaynak:** [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/468/online+shoppers+purchasing+intention+dataset) — Sakar, C. & Kastro, Y. (2018), DOI [10.24432/C5F88Q](https://doi.org/10.24432/C5F88Q)
+- **Lisans:** Creative Commons Attribution 4.0 International (CC BY 4.0)
+- Ayrıntılar (makale künyesi, SHA256, sütun açıklamaları): [data/README.md](data/README.md)
 
 ## Klasör yapısı
 
 ```
 online-alisveris-niyeti/
 ├── data/
-│   └── raw/          # Ham veri (PR 2'de eklenecek)
+│   ├── README.md     # Veri kaynağı, lisans, sütunlar
+│   └── raw/          # Ham veri (online_shoppers_intention.csv)
 ├── notebooks/        # Keşifsel analiz ve modelleme notebook'ları
 ├── models/           # Eğitilmiş model dosyaları (.joblib)
 ├── reports/          # Proje raporu ve şekiller
-├── src/              # Yeniden kullanılabilir Python kodu ve API
+├── src/              # Python kodu (veri_indir.py, veri_kontrol.py; API ilerleyen PR'larda)
 ├── tests/            # pytest testleri
 ├── requirements.txt  # Sabitlenmiş bağımlılıklar
 └── README.md
@@ -46,19 +49,26 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
    pip install -r requirements.txt
    ```
 
-3. Notebook'u çalıştırın — *ilerleyen PR'larda eklenecek*:
+3. Veriyi indirin ve ilk kontrolleri çalıştırın (CSV repoda zaten var; bu adım yeniden üretmek içindir):
+
+   ```powershell
+   python src/veri_indir.py
+   python src/veri_kontrol.py
+   ```
+
+4. Notebook'u çalıştırın — *ilerleyen PR'larda eklenecek*:
 
    ```powershell
    jupyter notebook notebooks/
    ```
 
-4. API'yi başlatın — *ilerleyen PR'larda eklenecek*:
+5. API'yi başlatın — *ilerleyen PR'larda eklenecek*:
 
    ```powershell
    uvicorn src.api:app --reload
    ```
 
-5. Testleri çalıştırın — *testler ilerleyen PR'larda eklenecek*:
+6. Testleri çalıştırın — *testler ilerleyen PR'larda eklenecek*:
 
    ```powershell
    pytest
