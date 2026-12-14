@@ -21,11 +21,12 @@ online-alisveris-niyeti/
 ├── data/
 │   ├── README.md     # Veri kaynağı, lisans, sütunlar
 │   └── raw/          # Ham veri (online_shoppers_intention.csv)
-├── notebooks/        # Keşifsel analiz ve modelleme notebook'ları
+├── notebooks/        # proje.ipynb: veri hazırlama, EDA ve modelleme
 ├── models/           # Eğitilmiş model dosyaları (.joblib)
 ├── reports/          # Proje raporu ve şekiller
-├── src/              # Python kodu (veri_indir.py, veri_kontrol.py; API ilerleyen PR'larda)
+├── src/              # Python kodu (ayarlar.py, veri_indir.py, veri_kontrol.py; API ilerleyen PR'larda)
 ├── tests/            # pytest testleri
+├── pytest.ini        # pytest ayarları
 ├── requirements.txt  # Sabitlenmiş bağımlılıklar
 └── README.md
 ```
@@ -56,10 +57,18 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
    python src/veri_kontrol.py
    ```
 
-4. Notebook'u çalıştırın — *ilerleyen PR'larda eklenecek*:
+4. Notebook'u çalıştırın (`notebooks/proje.ipynb`; şu an Aşama 1: veri hazırlama, sonraki aşamalar ilerleyen PR'larda eklenecek).
+
+   Baştan sona, çıktıları dosyaya yazarak:
 
    ```powershell
-   jupyter notebook notebooks/
+   jupyter nbconvert --to notebook --execute --inplace notebooks/proje.ipynb
+   ```
+
+   Etkileşimli açmak için:
+
+   ```powershell
+   jupyter notebook notebooks/proje.ipynb
    ```
 
 5. API'yi başlatın — *ilerleyen PR'larda eklenecek*:
@@ -68,7 +77,7 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
    uvicorn src.api:app --reload
    ```
 
-6. Testleri çalıştırın — *testler ilerleyen PR'larda eklenecek*:
+6. Testleri çalıştırın (repo kökünden; ayarlar `pytest.ini` dosyasında, ağ gerektirmez):
 
    ```powershell
    pytest
