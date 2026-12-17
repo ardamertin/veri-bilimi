@@ -21,7 +21,7 @@ online-alisveris-niyeti/
 ├── data/
 │   ├── README.md     # Veri kaynağı, lisans, sütunlar
 │   └── raw/          # Ham veri (online_shoppers_intention.csv)
-├── notebooks/        # proje.ipynb: veri hazırlama, EDA, modelleme, değerlendirme, model kaydı
+├── notebooks/        # proje.ipynb: veri hazırlama, EDA, modelleme, değerlendirme, model kaydı, ek analizler
 ├── models/           # satin_alma_modeli.joblib + model_bilgisi.json
 ├── reports/          # ozet_sonuc_raporu.docx + sekiller/ (PNG)
 ├── src/              # Python kodu (ayarlar.py, veri_indir.py, veri_kontrol.py, api.py, rapor_olustur.py)
@@ -58,7 +58,7 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
    python src/veri_kontrol.py
    ```
 
-4. Notebook'u çalıştırın (`notebooks/proje.ipynb`: veri hazırlama, EDA, model karşılaştırması, hiperparametre/eşik ayarı, tek seferlik test değerlendirmesi ve model kaydı; tam çalıştırma yaklaşık 10 dakika sürer, `models/` altındaki dosyaları yeniden yazar). Model bölümleri birkaç dakika sürebildiği için hücre başına zaman aşımı 1800 sn verilir.
+4. Notebook'u çalıştırın (`notebooks/proje.ipynb`: veri hazırlama, EDA, model karşılaştırması, hiperparametre/eşik ayarı, tek seferlik test değerlendirmesi, model kaydı ve 10. bölümde ek analizler (bootstrap güven aralığı, özellik önemi, ağaç kuralları, sonuç ve öneriler); tam çalıştırma yaklaşık 10 dakika sürer, `models/` altındaki dosyaları yeniden yazar). Model bölümleri birkaç dakika sürebildiği için hücre başına zaman aşımı 1800 sn verilir.
 
    Baştan sona, çıktıları dosyaya yazarak:
 
@@ -152,7 +152,7 @@ API çalışırken tarayıcıda <http://127.0.0.1:8000/> adresini açın. Tek sa
 
 ## Rapor
 
-Özet sonuç raporu: [`reports/ozet_sonuc_raporu.docx`](reports/ozet_sonuc_raporu.docx) (Word, A4, Türkçe). Raporda amaç ve veri, veri hazırlama, keşifsel analiz, model karşılaştırması, iyileştirme, PageValues bağımlılığı, nihai test sonucu, model/API ve sınırlamalar bölümleri ile 4 şekil (`reports/sekiller/`) yer alır. Rapordaki sayılar notebook çıktılarından ve `models/model_bilgisi.json`'dan alınmıştır.
+Özet sonuç raporu: [`reports/ozet_sonuc_raporu.docx`](reports/ozet_sonuc_raporu.docx) (Word, A4, Türkçe). Raporda amaç ve veri, veri hazırlama, keşifsel analiz, model karşılaştırması, iyileştirme, PageValues bağımlılığı ve özellik önemi, nihai test sonucu ve bootstrap güven aralıkları, model/API ve sınırlamalar bölümleri ile 5 şekil (`reports/sekiller/`) yer alır. Rapordaki sayılar notebook çıktılarından ve `models/model_bilgisi.json`'dan alınmıştır.
 
 Raporu yeniden üretmek için (repo kökünden):
 
