@@ -20,7 +20,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -28,6 +28,7 @@ from src.ayarlar import OZELLIKLER
 
 MODEL_DOSYASI = "satin_alma_modeli.joblib"
 BILGI_DOSYASI = "model_bilgisi.json"
+ARAYUZ_DOSYASI = Path(__file__).resolve().parent / "arayuz" / "index.html"
 UYARI = (
     "Bu tahmin büyük ölçüde PageValues değerine dayanır ve kesin bir sonuç değildir; "
     "yalnızca bir olasılık tahminidir."
@@ -140,6 +141,13 @@ async def dogrulama_hatasi(request: Request, hata: RequestValidationError) -> JS
             "detail": jsonable_encoder(hata.errors()),
         },
     )
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def arayuz() -> HTMLResponse:
+    """Türkçe web arayüzü (tek sayfa, dış kaynak kullanmaz)."""
+    return HTMLResponse(ARAYUZ_DOSYASI.read_text(encoding="utf-8"),
+                        media_type="text/html; charset=utf-8")
 
 
 @app.get("/saglik", response_model=SaglikYaniti)

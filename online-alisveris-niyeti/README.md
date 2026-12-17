@@ -25,6 +25,7 @@ online-alisveris-niyeti/
 ├── models/           # satin_alma_modeli.joblib + model_bilgisi.json
 ├── reports/          # ozet_sonuc_raporu.docx + sekiller/ (PNG)
 ├── src/              # Python kodu (ayarlar.py, veri_indir.py, veri_kontrol.py, api.py, rapor_olustur.py)
+│   └── arayuz/       # index.html: Türkçe web arayüzü (GET /)
 ├── tests/            # pytest testleri
 ├── pytest.ini        # pytest ayarları
 ├── requirements.txt  # Sabitlenmiş bağımlılıklar
@@ -98,7 +99,8 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
 uvicorn src.api:app --reload
 ```
 
-- Etkileşimli belgeler: <http://127.0.0.1:8000/docs>
+- Web arayüzü: <http://127.0.0.1:8000/> (aşağıda "Arayüz" bölümü)
+- Etkileşimli teknik belgeler: <http://127.0.0.1:8000/docs>
 - `GET /saglik`: `{durum, model_yuklu, model_adi, esik}`
 - `POST /tahmin`: 17 özellik alır (alan açıklamaları ve izin verilen aralıklar `/docs` sayfasında). Yanıt `{satin_alma_olasiligi, satin_alma_tahmini, esik, mesaj, uyari}` biçimindedir. Geçersiz girdi `422`, model dosyası yoksa `503` döner.
 - Model klasörü varsayılan olarak `models/`; `MODEL_DIZINI` ortam değişkeniyle değiştirilebilir.
@@ -127,6 +129,18 @@ Gerçek yanıt (yerel `uvicorn src.api:app --port 8000` duman testinde alındı)
 ```
 
 Aynı duman testinde `Revenue=True` olan ilk satır (CSV indeks 65, `PageValues=22.92`) için yanıt `satin_alma_olasiligi: 0.8991`, `satin_alma_tahmini: true` oldu. Bu satırların eğitim ya da test kümesinde olup olmadığına bakılmadı; bunlar performans ölçümü değil, yalnızca API'nin çalıştığını gösteren örnekler.
+
+### Arayüz
+
+API çalışırken tarayıcıda <http://127.0.0.1:8000/> adresini açın. Tek sayfalık Türkçe arayüz (`src/arayuz/index.html`, `GET /` ile sunulur):
+
+- 17 özellik dört grupta toplanmış bir formla girilir (sayfa ziyaretleri ve süreler, oranlar ve sayfa değeri, zaman ve ziyaretçi, cihaz ve trafik). Her alanın Türkçe etiketi ve izin verilen aralığı yazılıdır.
+- İki "Örnek yükle" düğmesi veri kümesinden gerçek satırları doldurur: ilk satır (indeks 0) ve `Revenue=True` olan ilk satır (indeks 65). Bunlar seçilmiş güzel örnekler değildir.
+- "Tahmin et" düğmesi `POST /tahmin` çağırır. Sonuç kartında olasılık yüzde olarak, eşik çizgisi işaretli bir çubuk, "Satın alır / Satın almaz" etiketi ve API'nin mesaj/uyarı metinleri gösterilir.
+- Girdi hatasında (`422`) hangi alanın neden hatalı olduğu Türkçe listelenir; model yüklü değilse (`503`) bu belirtilir. Doğrulama tarayıcıda değil API'de yapılır.
+- Sayfa dış kaynak (CDN, yazı tipi, kütüphane) kullanmaz; internet bağlantısı olmadan çalışır.
+
+`/docs` sayfası ise geliştiriciler için teknik API belgesidir (FastAPI'nin otomatik ürettiği Swagger arayüzü).
 
 ### Sınırlamalar
 
