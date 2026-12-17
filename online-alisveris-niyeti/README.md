@@ -21,10 +21,10 @@ online-alisveris-niyeti/
 ├── data/
 │   ├── README.md     # Veri kaynağı, lisans, sütunlar
 │   └── raw/          # Ham veri (online_shoppers_intention.csv)
-├── notebooks/        # proje.ipynb: veri hazırlama, EDA ve modelleme
-├── models/           # Eğitilmiş model dosyaları (.joblib)
+├── notebooks/        # proje.ipynb: veri hazırlama, EDA, modelleme, değerlendirme, model kaydı
+├── models/           # satin_alma_modeli.joblib + model_bilgisi.json
 ├── reports/          # Proje raporu ve şekiller
-├── src/              # Python kodu (ayarlar.py, veri_indir.py, veri_kontrol.py; API ilerleyen PR'larda)
+├── src/              # Python kodu (ayarlar.py, veri_indir.py, veri_kontrol.py, api.py)
 ├── tests/            # pytest testleri
 ├── pytest.ini        # pytest ayarları
 ├── requirements.txt  # Sabitlenmiş bağımlılıklar
@@ -57,7 +57,7 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
    python src/veri_kontrol.py
    ```
 
-4. Notebook'u çalıştırın (`notebooks/proje.ipynb`; şu an veri hazırlama, EDA, model karşılaştırması, hiperparametre/eşik ayarı ve tek seferlik test değerlendirmesi; tam çalıştırma yaklaşık 10 dakika sürer). Model bölümleri birkaç dakika sürebildiği için hücre başına zaman aşımı 1800 sn verilir.
+4. Notebook'u çalıştırın (`notebooks/proje.ipynb`: veri hazırlama, EDA, model karşılaştırması, hiperparametre/eşik ayarı, tek seferlik test değerlendirmesi ve model kaydı; tam çalıştırma yaklaşık 10 dakika sürer, `models/` altındaki dosyaları yeniden yazar). Model bölümleri birkaç dakika sürebildiği için hücre başına zaman aşımı 1800 sn verilir.
 
    Baştan sona, çıktıları dosyaya yazarak:
 
@@ -71,7 +71,7 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
    jupyter notebook notebooks/proje.ipynb
    ```
 
-5. API'yi başlatın — *ilerleyen PR'larda eklenecek*:
+5. API'yi başlatın (ayrıntılar aşağıda, "Model ve API" bölümünde):
 
    ```powershell
    uvicorn src.api:app --reload
@@ -83,9 +83,62 @@ Gereksinim: Python 3.12 (sürüm `requirements.txt` başında yazılıdır).
    pytest
    ```
 
+## Model ve API
+
+### Model dosyaları
+
+- `models/satin_alma_modeli.joblib`: final model. Ön işleme (one-hot vb.) ve Karar Ağacı tek bir scikit-learn `Pipeline` olarak kayıtlı. Notebook'un 9. bölümünde, 8h'de tüm eğitim kümesine fit edilen modelden üretilir.
+- `models/model_bilgisi.json`: modelin kimlik kartı. İçinde model adı ve hiperparametreler (`max_depth=6`, `min_samples_leaf=50`, `ccp_alpha=0.0005`), karar eşiği (`0.3333…`, olasılık ≥ eşik ise "satın alır"), özellik listesi ve türleri, eğitimde görülen `Month`/`VisitorType` değerleri, kütüphane sürümleri, test metrikleri ve sınırlamalar bulunur.
+
+**Sürüm bağlılığı:** joblib dosyası onu kaydeden scikit-learn sürümüne (`model_bilgisi.json` → `surumler`, şu an 1.10.0) bağlıdır. Farklı bir sürümle yüklemek uyarı verebilir veya hata verebilir; `requirements.txt`'teki sürümleri kullanın. `tests/test_model.py` bu sürüm eşleşmesini kontrol eder.
+
+### API'yi çalıştırma
+
+```powershell
+uvicorn src.api:app --reload
+```
+
+- Etkileşimli belgeler: <http://127.0.0.1:8000/docs>
+- `GET /saglik`: `{durum, model_yuklu, model_adi, esik}`
+- `POST /tahmin`: 17 özellik alır (alan açıklamaları ve izin verilen aralıklar `/docs` sayfasında). Yanıt `{satin_alma_olasiligi, satin_alma_tahmini, esik, mesaj, uyari}` biçimindedir. Geçersiz girdi `422`, model dosyası yoksa `503` döner.
+- Model klasörü varsayılan olarak `models/`; `MODEL_DIZINI` ortam değişkeniyle değiştirilebilir.
+
+### Örnek istek
+
+Girdi, veri kümesindeki **ilk satır** (CSV indeks 0, gerçek `Revenue=False`). Özel olarak seçilmiş bir örnek değildir.
+
+curl:
+
+```bash
+curl -X POST http://127.0.0.1:8000/tahmin -H "Content-Type: application/json" -d '{"Administrative": 0, "Administrative_Duration": 0.0, "Informational": 0, "Informational_Duration": 0.0, "ProductRelated": 1, "ProductRelated_Duration": 0.0, "BounceRates": 0.2, "ExitRates": 0.2, "PageValues": 0.0, "SpecialDay": 0.0, "Month": "Feb", "OperatingSystems": 1, "Browser": 1, "Region": 1, "TrafficType": 1, "VisitorType": "Returning_Visitor", "Weekend": false}'
+```
+
+PowerShell:
+
+```powershell
+$govde = @{ Administrative = 0; Administrative_Duration = 0.0; Informational = 0; Informational_Duration = 0.0; ProductRelated = 1; ProductRelated_Duration = 0.0; BounceRates = 0.2; ExitRates = 0.2; PageValues = 0.0; SpecialDay = 0.0; Month = "Feb"; OperatingSystems = 1; Browser = 1; Region = 1; TrafficType = 1; VisitorType = "Returning_Visitor"; Weekend = $false } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/tahmin -ContentType "application/json" -Body $govde
+```
+
+Gerçek yanıt (yerel `uvicorn src.api:app --port 8000` duman testinde alındı):
+
+```json
+{"satin_alma_olasiligi": 0.0191, "satin_alma_tahmini": false, "esik": 0.3333333333333333, "mesaj": "Satın alma olasılığı %1.9. Model bu oturumun satın alma ile sonuçlanmayacağını tahmin ediyor.", "uyari": "Bu tahmin büyük ölçüde PageValues değerine dayanır ve kesin bir sonuç değildir; yalnızca bir olasılık tahminidir."}
+```
+
+Aynı duman testinde `Revenue=True` olan ilk satır (CSV indeks 65, `PageValues=22.92`) için yanıt `satin_alma_olasiligi: 0.8991`, `satin_alma_tahmini: true` oldu. Bu satırların eğitim ya da test kümesinde olup olmadığına bakılmadı; bunlar performans ölçümü değil, yalnızca API'nin çalıştığını gösteren örnekler.
+
+### Sınırlamalar
+
+- **PageValues bağımlılığı:** Model büyük ölçüde `PageValues`'e dayanır. Bu sütun olmadan CV F1 0.6552'den 0.1467'ye düştü. Ağaçta PageValues'in önemi 0.805 (notebook 8e).
+- **Basit kurala göre sınırlı kazanç:** Testte final model F1 0.6845, "PageValues > 0 ise satın alır" kuralı F1 0.6703 (notebook 8h).
+- **Eşik:** 0.3333 eşiği, eğitim OOF tahminlerinde F1'i en büyütecek şekilde seçildi. Farklı bir iş hedefi (ör. daha yüksek recall) farklı bir eşik gerektirir.
+- **Ay desteği:** Eğitim verisinde Jan ve Apr yok; API bu ayları `422` ile reddeder.
+- Sonuçlar tek bir eğitim/test bölmesine dayanır.
+
 ## Teslim paketi
 
-- [ ] Notebook: veri keşfi, ön işleme, modelleme ve değerlendirme (`notebooks/`)
-- [ ] Eğitilmiş model: `joblib` dosyası (`models/`)
-- [ ] Tahmin API'si: FastAPI (`src/`)
-- [ ] Rapor (`reports/`)
+- [x] Notebook: veri keşfi, ön işleme, modelleme ve değerlendirme (`notebooks/`)
+- [x] Eğitilmiş model: `joblib` dosyası (`models/`)
+- [x] Tahmin API'si: FastAPI (`src/api.py`)
+- [ ] Rapor (`reports/`; şekiller hazır, rapor metni henüz yok)
