@@ -23,8 +23,8 @@ online-alisveris-niyeti/
 │   └── raw/          # Ham veri (online_shoppers_intention.csv)
 ├── notebooks/        # proje.ipynb: veri hazırlama, EDA, modelleme, değerlendirme, model kaydı
 ├── models/           # satin_alma_modeli.joblib + model_bilgisi.json
-├── reports/          # Proje raporu ve şekiller
-├── src/              # Python kodu (ayarlar.py, veri_indir.py, veri_kontrol.py, api.py)
+├── reports/          # ozet_sonuc_raporu.docx + sekiller/ (PNG)
+├── src/              # Python kodu (ayarlar.py, veri_indir.py, veri_kontrol.py, api.py, rapor_olustur.py)
 ├── tests/            # pytest testleri
 ├── pytest.ini        # pytest ayarları
 ├── requirements.txt  # Sabitlenmiş bağımlılıklar
@@ -136,9 +136,21 @@ Aynı duman testinde `Revenue=True` olan ilk satır (CSV indeks 65, `PageValues=
 - **Ay desteği:** Eğitim verisinde Jan ve Apr yok; API bu ayları `422` ile reddeder.
 - Sonuçlar tek bir eğitim/test bölmesine dayanır.
 
+## Rapor
+
+Özet sonuç raporu: [`reports/ozet_sonuc_raporu.docx`](reports/ozet_sonuc_raporu.docx) (Word, A4, Türkçe). Raporda amaç ve veri, veri hazırlama, keşifsel analiz, model karşılaştırması, iyileştirme, PageValues bağımlılığı, nihai test sonucu, model/API ve sınırlamalar bölümleri ile 4 şekil (`reports/sekiller/`) yer alır. Rapordaki sayılar notebook çıktılarından ve `models/model_bilgisi.json`'dan alınmıştır.
+
+Raporu yeniden üretmek için (repo kökünden):
+
+```powershell
+python src/rapor_olustur.py
+```
+
+Rapor metni `src/rapor_olustur.py` içinde sabittir. Notebook yeniden çalıştırılıp sonuçlar değişirse metindeki sayılar elle güncellenmelidir.
+
 ## Teslim paketi
 
-- [x] Notebook: veri keşfi, ön işleme, modelleme ve değerlendirme (`notebooks/`)
-- [x] Eğitilmiş model: `joblib` dosyası (`models/`)
-- [x] Tahmin API'si: FastAPI (`src/api.py`)
-- [ ] Rapor (`reports/`; şekiller hazır, rapor metni henüz yok)
+- [x] Notebook: veri keşfi, ön işleme, modelleme ve değerlendirme (`notebooks/proje.ipynb`)
+- [x] Eğitilmiş model: `joblib` dosyası ve kimlik kartı (`models/satin_alma_modeli.joblib`, `models/model_bilgisi.json`)
+- [x] Tahmin API'si: FastAPI (`src/api.py`) ve testler (`tests/`)
+- [x] Rapor: `reports/ozet_sonuc_raporu.docx`
