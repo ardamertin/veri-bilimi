@@ -213,6 +213,8 @@ def icerik(belge):
     # 6
     belge.add_heading("6. PageValues bağımlılığı", level=1)
     paragraf(belge, "PageValues çıkarıldığında (aynı hiperparametreler, 0,5 eşiği) CV F1 değerleri: KNN 0,6120 → 0,1504; Karar Ağacı 0,6552 → 0,1467. Ağaçta PageValues'in özellik önemi 0,8050. **Yorum:** Veri kümesindeki en güçlü sinyal PageValues; diğer özellikler tek başına zayıf.")
+    paragraf(belge, "Final ağaçta (yalnızca eğitim kümesi) impurity önemi sırasıyla PageValues 0,8050, BounceRates 0,0766, Month_Nov 0,0452. Permütasyon öneminde (F1, 0,5 eşiği, 10 tekrar) PageValues karıştırılınca F1 ortalama 0,5053 düşüyor; sonra BounceRates 0,0537 ve Month 0,0446 geliyor. Ağacın kök bölünmesi `PageValues <= 0,945`; ardından BounceRates, ikinci bir PageValues eşiği (14,798) ve Kasım ayı geliyor. Model, \"PageValues > 0\" kuralının biraz rafine edilmiş hali gibi çalışıyor.")
+    sekil(belge, "ozellik_onemi.png", "Final Karar Ağacı: impurity tabanlı önem ve permütasyon önemi, ilk 10 özellik (eğitim kümesi).", 14.0)
 
     # 7
     belge.add_heading("7. Nihai test sonucu", level=1)
@@ -224,6 +226,7 @@ def icerik(belge):
     ], [5.6, 2.0, 2.0, 2.0, 1.9, 2.0])
     paragraf(belge, "Final modelin karışıklık matrisi: TN 1.924, FP 135, FN 113, TP 269.")
     paragraf(belge, "**Yorum:** Model, kuralı F1'de yalnızca 0,0142 farkla geçiyor: precision'ı daha yüksek, recall'u daha düşük. Fark küçük. Satın alanları kaçırmamak öncelikse basit kural daha yüksek recall veriyor.")
+    paragraf(belge, "**Güven aralıkları:** Test tahminleri 2000 kez yerine koyarak yeniden örneklendi (bootstrap; model ve eşik sabit). %95 aralıklar: F1 [0,6458; 0,7204], Recall [0,6562; 0,7487], Precision [0,6205; 0,7114]. Final model F1 − kural F1 farkının aralığı [−0,0108; 0,0387] ve 0'ı içeriyor: bu test kümesiyle modelin kuraldan daha iyi olduğu istatistiksel olarak ayırt edilemiyor (örneklemelerin %87,2'sinde model önde).")
     sekil(belge, "final_test_cm.png", "Final modelin test kümesindeki karışıklık matrisi (eşik 0,3333).", 10.0)
 
     # 8
@@ -231,11 +234,12 @@ def icerik(belge):
     madde(belge, "`models/satin_alma_modeli.joblib`: ön işleme dahil tüm Pipeline. `models/model_bilgisi.json`: hiperparametreler, eşik, sürümler ve test metrikleri.")
     madde(belge, "FastAPI uç noktaları: `GET /saglik` ve `POST /tahmin`. Tahmin uç noktası 17 özelliği doğrular; satın alma olasılığı, tahmin, eşik, Türkçe mesaj ve uyarı döner. Geçersiz girdi 422, model yoksa 503 döner. Çalıştırma: `uvicorn src.api:app --reload`.")
     madde(belge, "Gerçek örnek yanıt: veri kümesinin ilk satırı için satın alma olasılığı 0,0191, tahmin false.")
-    madde(belge, "20 pytest testi ağ bağlantısı olmadan çalışır.")
+    madde(belge, "API çalışırken `http://127.0.0.1:8000/` adresinde Türkçe, tek sayfalık bir web arayüzü açılır; `/docs` teknik API belgesidir.")
+    madde(belge, "22 pytest testi ağ bağlantısı olmadan çalışır.")
 
     # 9
     belge.add_heading("9. Sınırlamalar", level=1)
-    madde(belge, "Sonuçlar tek bir eğitim/test bölmesine dayanıyor. Testte 382 pozitif var; 0,01–0,02'lik F1 farkları bölmeye göre değişebilir. Güven aralığı hesaplanmadı.")
+    madde(belge, "Sonuçlar tek bir eğitim/test bölmesine dayanıyor. Testte 382 pozitif var. Bootstrap aralıkları testte F1'in yaklaşık ±0,04 oynayabileceğini gösteriyor ve model–kural farkı 0'dan ayırt edilemiyor. Bu aralıklar yalnızca test örnekleminin belirsizliğini içeriyor, eğitim kümesinin değişmesinden geleni içermiyor.")
     madde(belge, "Eşik, eğitim OOF tahminlerinden F1'i en büyütecek şekilde seçildi; farklı bir iş hedefi farklı bir eşik ister.")
     madde(belge, "En iyi CV skorları, seçim yanlılığı nedeniyle iyimser.")
     madde(belge, "Veri, 2018'de UCI'a bağışlanmış tek bir e-ticaret sitesine ait ve Ocak/Nisan ayları yok (API bu ayları reddeder). Modelin başka sitelere genellenebilirliği test edilmedi.")
