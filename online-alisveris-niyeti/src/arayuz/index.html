@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Alışveriş Niyeti: Satın Alma Tahmini</title>
+<style>
+  :root {
+    --zemin: #f4f6f9;
+    --kart: #ffffff;
+    --metin: #1c2430;
+    --soluk: #4f5b6b;
+    --kenar: #cfd6e0;
+    --vurgu: #1f5fbf;
+    --vurgu-koyu: #174a96;
+    --olumlu: #17703a;
+    --olumlu-zemin: #e6f4ea;
+    --olumsuz: #8a3b00;
+    --olumsuz-zemin: #fdf0e6;
+    --hata: #a4161a;
+    --hata-zemin: #fdecec;
+    --odak: #f2b705;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--metin);
+    background: var(--zemin);
+  }
+  .sarmal { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  header h1 { font-size: 1.7rem; margin: 0 0 8px; line-height: 1.25; }
+  header p { margin: 0 0 4px; color: var(--soluk); max-width: 70ch; }
+  a { color: var(--vurgu); }
+
+  .kart {
+    background: var(--kart);
+    border: 1px solid var(--kenar);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-top: 18px;
+  }
+  .kart h2 { font-size: 1.15rem; margin: 0 0 12px; }
+
+  .ornekler { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ornek-not { color: var(--soluk); font-size: 0.92rem; margin: 10px 0 0; }
+
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 1.15rem; font-weight: 700; padding: 0; margin-bottom: 12px; }
+  .izgara {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px 18px;
+  }
+  .alan label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .alan .ad { font-weight: 400; color: var(--soluk); font-size: 0.85rem; font-family: Consolas, "Courier New", monospace; }
+  .alan input[type="number"], .alan select {
+    width: 100%;
+    padding: 8px 10px;
+    font: inherit;
+    color: var(--metin);
+    background: #fff;
+    border: 1px solid #8a96a8;
+    border-radius: 6px;
+  }
+  .alan .ipucu { display: block; color: var(--soluk); font-size: 0.85rem; margin-top: 4px; }
+  .alan.hatali input, .alan.hatali select { border: 2px solid var(--hata); background: var(--hata-zemin); }
+  .onay { display: flex; align-items: center; gap: 8px; padding-top: 28px; }
+  .onay input { width: 20px; height: 20px; margin: 0; }
+  .onay label { margin: 0; }
+
+  button {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 6px;
+    padding: 9px 16px;
+    cursor: pointer;
+    border: 1px solid var(--vurgu);
+  }
+  .birincil { background: var(--vurgu); color: #fff; font-size: 1.05rem; padding: 11px 26px; }
+  .birincil:hover { background: var(--vurgu-koyu); }
+  .birincil[disabled] { opacity: 0.7; cursor: progress; }
+  .ikincil { background: #fff; color: var(--vurgu); }
+  .ikincil:hover { background: #eef3fb; }
+  :focus-visible { outline: 3px solid var(--odak); outline-offset: 2px; }
+
+  .eylem { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
+  .durum-satiri { color: var(--soluk); font-size: 0.92rem; }
+
+  #sonuc[hidden], #hata[hidden] { display: none; }
+  .yuzde { font-size: 3rem; font-weight: 800; line-height: 1.1; margin: 0; }
+  .etiket {
+    display: inline-block;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin: 8px 0 14px;
+  }
+  .etiket.olumlu { background: var(--olumlu-zemin); color: var(--olumlu); border: 1px solid var(--olumlu); }
+  .etiket.olumsuz { background: var(--olumsuz-zemin); color: var(--olumsuz); border: 1px solid var(--olumsuz); }
+  .cubuk {
+    position: relative;
+    height: 22px;
+    background: #e3e8ef;
+    border: 1px solid #8a96a8;
+    border-radius: 6px;
+    overflow: visible;
+  }
+  .dolgu { height: 100%; width: 0; border-radius: 5px 0 0 5px; background: var(--vurgu); transition: width 0.3s; }
+  .esik-cizgi {
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    width: 3px;
+    background: var(--metin);
+  }
+  .olcek { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--soluk); margin-top: 4px; position: relative; }
+  .esik-yazi { position: absolute; transform: translateX(-50%); white-space: nowrap; font-weight: 600; color: var(--metin); }
+  .mesaj { margin: 16px 0 6px; }
+  .uyari { margin: 0; color: var(--soluk); font-size: 0.92rem; }
+  #hata { border-color: var(--hata); background: var(--hata-zemin); }
+  #hata h2 { color: var(--hata); }
+  #hata ul { margin: 6px 0 0; padding-left: 20px; }
+  footer { margin-top: 24px; color: var(--soluk); font-size: 0.9rem; }
+
+  @media (max-width: 560px) {
+    header h1 { font-size: 1.35rem; }
+    .yuzde { font-size: 2.4rem; }
+    .onay { padding-top: 4px; }
+    .birincil { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dolgu { transition: none; } }
+</style>
+</head>
+<body>
+<div class="sarmal">
+  <header>
+    <h1>Online Alışveriş Niyeti: Satın Alma Tahmini</h1>
+    <p>Bir e-ticaret oturumunun 17 özelliğini girin; model bu oturumun satın alma ile sonuçlanma olasılığını tahmin etsin.
+      Model, UCI “Online Shoppers Purchasing Intention” veri kümesiyle eğitilmiş bir karar ağacıdır.</p>
+    <p>Teknik API belgesi için <a href="/docs">/docs</a> sayfasına bakabilirsiniz.</p>
+  </header>
+
+  <section class="kart" aria-labelledby="ornek-baslik">
+    <h2 id="ornek-baslik">Örnek yükle</h2>
+    <div class="ornekler">
+      <button type="button" class="ikincil" id="ornek-ilk">Örnek 1: veri kümesinin ilk satırı</button>
+      <button type="button" class="ikincil" id="ornek-satin">Örnek 2: satın alma ile biten ilk satır (indeks 65)</button>
+    </div>
+    <p class="ornek-not">Not: İki örnek de veri kümesindeki gerçek veri satırlarıdır, seçilmiş güzel örnekler değildir.
+      Örnek 1 CSV'nin ilk satırı (Revenue=False), Örnek 2 ise Revenue=True olan ilk satırdır (CSV indeksi 65).</p>
+  </section>
+
+  <form id="form" novalidate>
+  <div class="kart">
+    <fieldset>
+      <legend>Sayfa ziyaretleri ve süreler</legend>
+      <div class="izgara">
+        <div class="alan">
+          <label for="Administrative">Yönetimsel sayfa sayısı <span class="ad">Administrative</span></label>
+          <input type="number" id="Administrative" name="Administrative" min="0" step="1" inputmode="numeric" required aria-describedby="ip-Administrative">
+          <span class="ipucu" id="ip-Administrative">Hesap vb. sayfalar; tam sayı, 0 veya üstü.</span>
+        </div>
+        <div class="alan">
+          <label for="Administrative_Duration">Yönetimsel sayfalarda süre <span class="ad">Administrative_Duration</span></label>
+          <input type="number" id="Administrative_Duration" name="Administrative_Duration" min="0" step="any" inputmode="decimal" required aria-describedby="ip-Administrative_Duration">
+          <span class="ipucu" id="ip-Administrative_Duration">Toplam süre (veri kümesinde birim belirtilmemiş); 0 veya üstü.</span>
+        </div>
+        <div class="alan">
+          <label for="Informational">Bilgi sayfası sayısı <span class="ad">Informational</span></label>
+          <input type="number" id="Informational" name="Informational" min="0" step="1" inputmode="numeric" required aria-describedby="ip-Informational">
+          <span class="ipucu" id="ip-Informational">Tam sayı, 0 veya üstü.</span>
+        </div>
+        <div class="alan">
+          <label for="Informational_Duration">Bilgi sayfalarında süre <span class="ad">Informational_Duration</span></label>
+          <input type="number" id="Informational_Duration" name="Informational_Duration" min="0" step="any" inputmode="decimal" required aria-describedby="ip-Informational_Duration">
+          <span class="ipucu" id="ip-Informational_Duration">Toplam süre (birim belirtilmemiş); 0 veya üstü.</span>
+        </div>
+        <div class="alan">
+          <label for="ProductRelated">Ürün sayfası sayısı <span class="ad">ProductRelated</span></label>
+          <input type="number" id="ProductRelated" name="ProductRelated" min="0" step="1" inputmode="numeric" required aria-describedby="ip-ProductRelated">
+          <span class="ipucu" id="ip-ProductRelated">Tam sayı, 0 veya üstü.</span>
+        </div>
+        <div class="alan">
+          <label for="ProductRelated_Duration">Ürün sayfalarında süre <span class="ad">ProductRelated_Duration</span></label>
+          <input type="number" id="ProductRelated_Duration" name="ProductRelated_Duration" min="0" step="any" inputmode="decimal" required aria-describedby="ip-ProductRelated_Duration">
+          <span class="ipucu" id="ip-ProductRelated_Duration">Toplam süre (birim belirtilmemiş); 0 veya üstü.</span>
+        </div>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="kart">
+    <fieldset>
+      <legend>Oranlar ve sayfa değeri</legend>
+      <div class="izgara">
+        <div class="alan">
+          <label for="BounceRates">Hemen çıkma oranı <span class="ad">BounceRates</span></label>
+          <input type="number" id="BounceRates" name="BounceRates" min="0" max="1" step="any" inputmode="decimal" required aria-describedby="ip-BounceRates">
+          <span class="ipucu" id="ip-BounceRates">Google Analytics oranı; 0 ile 1 arası.</span>
+        </div>
+        <div class="alan">
+          <label for="ExitRates">Çıkış oranı <span class="ad">ExitRates</span></label>
+          <input type="number" id="ExitRates" name="ExitRates" min="0" max="1" step="any" inputmode="decimal" required aria-describedby="ip-ExitRates">
+          <span class="ipucu" id="ip-ExitRates">Google Analytics oranı; 0 ile 1 arası.</span>
+        </div>
+        <div class="alan">
+          <label for="PageValues">Sayfa değeri <span class="ad">PageValues</span></label>
+          <input type="number" id="PageValues" name="PageValues" min="0" step="any" inputmode="decimal" required aria-describedby="ip-PageValues">
+          <span class="ipucu" id="ip-PageValues">Ziyaret edilen sayfaların ortalama değeri; 0 veya üstü. Tahmini en çok etkileyen alan.</span>
+        </div>
+        <div class="alan">
+          <label for="SpecialDay">Özel güne yakınlık <span class="ad">SpecialDay</span></label>
+          <input type="number" id="SpecialDay" name="SpecialDay" min="0" max="1" step="any" inputmode="decimal" required aria-describedby="ip-SpecialDay">
+          <span class="ipucu" id="ip-SpecialDay">Ör. Sevgililer Günü'ne yakınlık; 0 ile 1 arası.</span>
+        </div>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="kart">
+    <fieldset>
+      <legend>Zaman ve ziyaretçi</legend>
+      <div class="izgara">
+        <div class="alan">
+          <label for="Month">Ay <span class="ad">Month</span></label>
+          <select id="Month" name="Month" required aria-describedby="ip-Month">
+            <option value="Feb">Şubat (Feb)</option>
+            <option value="Mar">Mart (Mar)</option>
+            <option value="May">Mayıs (May)</option>
+            <option value="June">Haziran (June)</option>
+            <option value="Jul">Temmuz (Jul)</option>
+            <option value="Aug">Ağustos (Aug)</option>
+            <option value="Sep">Eylül (Sep)</option>
+            <option value="Oct">Ekim (Oct)</option>
+            <option value="Nov">Kasım (Nov)</option>
+            <option value="Dec">Aralık (Dec)</option>
+          </select>
+          <span class="ipucu" id="ip-Month">Yalnızca eğitimde görülen 10 ay; Ocak ve Nisan veri kümesinde yok.</span>
+        </div>
+        <div class="alan">
+          <label for="VisitorType">Ziyaretçi türü <span class="ad">VisitorType</span></label>
+          <select id="VisitorType" name="VisitorType" required aria-describedby="ip-VisitorType">
+            <option value="Returning_Visitor">Geri dönen ziyaretçi (Returning_Visitor)</option>
+            <option value="New_Visitor">Yeni ziyaretçi (New_Visitor)</option>
+            <option value="Other">Diğer (Other)</option>
+          </select>
+          <span class="ipucu" id="ip-VisitorType">Üç değerden biri.</span>
+        </div>
+        <div class="alan">
+          <div class="onay">
+            <input type="checkbox" id="Weekend" name="Weekend" aria-describedby="ip-Weekend">
+            <label for="Weekend">Hafta sonu ziyareti <span class="ad">Weekend</span></label>
+          </div>
+          <span class="ipucu" id="ip-Weekend">İşaretliyse ziyaret hafta sonu yapılmış.</span>
+        </div>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="kart">
+    <fieldset>
+      <legend>Cihaz ve trafik</legend>
+      <div class="izgara">
+        <div class="alan">
+          <label for="OperatingSystems">İşletim sistemi kodu <span class="ad">OperatingSystems</span></label>
+          <input type="number" id="OperatingSystems" name="OperatingSystems" min="1" step="1" inputmode="numeric" required aria-describedby="ip-OperatingSystems">
+          <span class="ipucu" id="ip-OperatingSystems">Tam sayı, 1 veya üstü (kodların anlamı veri kümesinde belirtilmemiş).</span>
+        </div>
+        <div class="alan">
+          <label for="Browser">Tarayıcı kodu <span class="ad">Browser</span></label>
+          <input type="number" id="Browser" name="Browser" min="1" step="1" inputmode="numeric" required aria-describedby="ip-Browser">
+          <span class="ipucu" id="ip-Browser">Tam sayı, 1 veya üstü.</span>
+        </div>
+        <div class="alan">
+          <label for="Region">Bölge kodu <span class="ad">Region</span></label>
+          <input type="number" id="Region" name="Region" min="1" step="1" inputmode="numeric" required aria-describedby="ip-Region">
+          <span class="ipucu" id="ip-Region">Tam sayı, 1 veya üstü.</span>
+        </div>
+        <div class="alan">
+          <label for="TrafficType">Trafik türü kodu <span class="ad">TrafficType</span></label>
+          <input type="number" id="TrafficType" name="TrafficType" min="1" step="1" inputmode="numeric" required aria-describedby="ip-TrafficType">
+          <span class="ipucu" id="ip-TrafficType">Tam sayı, 1 veya üstü.</span>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="eylem">
+      <button type="submit" class="birincil" id="gonder">Tahmin et</button>
+      <span class="durum-satiri" id="durum" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+  </form>
+
+  <section class="kart" id="hata" hidden role="alert" aria-labelledby="hata-baslik">
+    <h2 id="hata-baslik">Tahmin yapılamadı</h2>
+    <p id="hata-metin"></p>
+    <ul id="hata-liste"></ul>
+  </section>
+
+  <section class="kart" id="sonuc" hidden aria-labelledby="sonuc-baslik" aria-live="polite">
+    <h2 id="sonuc-baslik">Sonuç</h2>
+    <p class="yuzde" id="yuzde">–</p>
+    <span class="etiket" id="etiket"></span>
+    <div class="cubuk" id="cubuk" role="img" aria-label="">
+      <div class="dolgu" id="dolgu"></div>
+      <div class="esik-cizgi" id="esik-cizgi"></div>
+    </div>
+    <div class="olcek" aria-hidden="true">
+      <span>%0</span>
+      <span class="esik-yazi" id="esik-yazi"></span>
+      <span>%100</span>
+    </div>
+    <p class="mesaj" id="mesaj"></p>
+    <p class="uyari" id="uyari"></p>
+  </section>
+
+  <footer>
+    Bu sayfa yalnızca yerel API'yi kullanır; dış kaynak (CDN, yazı tipi, kütüphane) yüklemez.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Gerçek veri satırları: data/raw/online_shoppers_intention.csv (pandas indeksi 0 ve 65).
+  // Seçilmiş güzel örnekler değildir; Revenue sütunu modele gönderilmez.
+  var ORNEKLER = {
+    ilk: {
+      Administrative: 0, Administrative_Duration: 0.0, Informational: 0, Informational_Duration: 0.0,
+      ProductRelated: 1, ProductRelated_Duration: 0.0, BounceRates: 0.2, ExitRates: 0.2,
+      PageValues: 0.0, SpecialDay: 0.0, Month: "Feb", OperatingSystems: 1, Browser: 1, Region: 1,
+      TrafficType: 1, VisitorType: "Returning_Visitor", Weekend: false
+    },
+    satin: {
+      Administrative: 3, Administrative_Duration: 87.83333333, Informational: 0, Informational_Duration: 0.0,
+      ProductRelated: 27, ProductRelated_Duration: 798.3333333, BounceRates: 0.0, ExitRates: 0.012643678,
+      PageValues: 22.9160357, SpecialDay: 0.8, Month: "Feb", OperatingSystems: 2, Browser: 2, Region: 3,
+      TrafficType: 1, VisitorType: "Returning_Visitor", Weekend: false
+    }
+  };
+
+  var TAMSAYI = ["Administrative", "Informational", "ProductRelated",
+                 "OperatingSystems", "Browser", "Region", "TrafficType"];
+  var ONDALIK = ["Administrative_Duration", "Informational_Duration", "ProductRelated_Duration",
+                 "BounceRates", "ExitRates", "PageValues", "SpecialDay"];
+  var SECIM = ["Month", "VisitorType"];
+
+  var ETIKETLER = {
+    Administrative: "Yönetimsel sayfa sayısı", Administrative_Duration: "Yönetimsel sayfalarda süre",
+    Informational: "Bilgi sayfası sayısı", Informational_Duration: "Bilgi sayfalarında süre",
+    ProductRelated: "Ürün sayfası sayısı", ProductRelated_Duration: "Ürün sayfalarında süre",
+    BounceRates: "Hemen çıkma oranı", ExitRates: "Çıkış oranı", PageValues: "Sayfa değeri",
+    SpecialDay: "Özel güne yakınlık", Month: "Ay", OperatingSystems: "İşletim sistemi kodu",
+    Browser: "Tarayıcı kodu", Region: "Bölge kodu", TrafficType: "Trafik türü kodu",
+    VisitorType: "Ziyaretçi türü", Weekend: "Hafta sonu ziyareti"
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $("form");
+
+  function ornekYukle(ad) {
+    var o = ORNEKLER[ad];
+    Object.keys(o).forEach(function (alan) {
+      var el = $(alan);
+      if (alan === "Weekend") { el.checked = o[alan]; } else { el.value = String(o[alan]); }
+    });
+    hatalariTemizle();
+    $("durum").textContent = (ad === "ilk" ? "Örnek 1" : "Örnek 2") + " yüklendi. Tahmin için “Tahmin et” düğmesine basın.";
+  }
+  $("ornek-ilk").addEventListener("click", function () { ornekYukle("ilk"); });
+  $("ornek-satin").addEventListener("click", function () { ornekYukle("satin"); });
+
+  function govdeOlustur() {
+    var g = {};
+    TAMSAYI.concat(ONDALIK).forEach(function (alan) {
+      var v = $(alan).value.trim();
+      if (v !== "") { g[alan] = Number(v); }   // boş alan gönderilmez, API "eksik alan" hatası verir
+    });
+    SECIM.forEach(function (alan) { g[alan] = $(alan).value; });
+    g.Weekend = $("Weekend").checked;
+    return g;
+  }
+
+  function hatalariTemizle() {
+    $("hata").hidden = true;
+    $("hata-liste").innerHTML = "";
+    Array.prototype.forEach.call(document.querySelectorAll(".alan.hatali"), function (d) {
+      d.classList.remove("hatali");
+      var g = d.querySelector("input, select");
+      if (g) { g.removeAttribute("aria-invalid"); }
+    });
+  }
+
+  function hataAciklamasi(h) {
+    var c = h.ctx || {};
+    switch (h.type) {
+      case "missing": return "bu alan boş bırakılamaz";
+      case "greater_than_equal": return c.ge + " veya daha büyük olmalı";
+      case "less_than_equal": return c.le + " veya daha küçük olmalı";
+      case "int_parsing":
+      case "int_from_float":
+      case "int_type": return "tam sayı olmalı";
+      case "float_parsing":
+      case "float_type": return "sayı olmalı";
+      case "literal_error": return "izin verilen değerlerden biri olmalı (" + (c.expected || "") + ")";
+      case "bool_type":
+      case "bool_parsing": return "evet/hayır değeri olmalı";
+      case "extra_forbidden": return "beklenmeyen alan";
+      default: return h.msg || "geçersiz değer";
+    }
+  }
+
+  function hataGoster(baslik, maddeler) {
+    $("sonuc").hidden = true;
+    $("hata-metin").textContent = baslik;
+    var ul = $("hata-liste");
+    ul.innerHTML = "";
+    (maddeler || []).forEach(function (m) {
+      var li = document.createElement("li");
+      li.textContent = m;
+      ul.appendChild(li);
+    });
+    $("hata").hidden = false;
+  }
+
+  function sonucGoster(y) {
+    var yuzde = y.satin_alma_olasiligi * 100;
+    var esik = y.esik * 100;
+    var yazi = "%" + yuzde.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    var esikYazi = "%" + esik.toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+    $("yuzde").textContent = yazi;
+    var et = $("etiket");
+    et.textContent = y.satin_alma_tahmini ? "Satın alır" : "Satın almaz";
+    et.className = "etiket " + (y.satin_alma_tahmini ? "olumlu" : "olumsuz");
+    $("dolgu").style.width = Math.min(100, Math.max(0, yuzde)) + "%";
+    $("esik-cizgi").style.left = "calc(" + esik + "% - 1.5px)";
+    $("esik-yazi").style.left = esik + "%";
+    $("esik-yazi").textContent = "eşik " + esikYazi;
+    $("cubuk").setAttribute("aria-label",
+      "Satın alma olasılığı " + yazi + ", karar eşiği " + esikYazi + ".");
+    $("mesaj").textContent = y.mesaj;
+    $("uyari").textContent = y.uyari;
+    $("hata").hidden = true;
+    $("sonuc").hidden = false;
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    hatalariTemizle();
+    var dugme = $("gonder");
+    dugme.disabled = true;
+    $("durum").textContent = "Tahmin isteniyor…";
+
+    fetch("/tahmin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(govdeOlustur())
+    }).then(function (yanit) {
+      return yanit.json().catch(function () { return null; }).then(function (veri) {
+        return { durum: yanit.status, veri: veri };
+      });
+    }).then(function (s) {
+      if (s.durum === 200 && s.veri) {
+        sonucGoster(s.veri);
+        $("durum").textContent = "Tahmin hazır.";
+      } else if (s.durum === 422 && s.veri && Array.isArray(s.veri.detail)) {
+        var maddeler = s.veri.detail.map(function (h) {
+          var loc = h.loc || [];
+          var alan = loc[loc.length - 1];
+          var d = document.getElementById(String(alan));
+          if (d && d.closest(".alan")) {
+            d.closest(".alan").classList.add("hatali");
+            d.setAttribute("aria-invalid", "true");
+          }
+          var ad = ETIKETLER[alan] ? ETIKETLER[alan] + " (" + alan + ")" : String(alan);
+          return ad + ": " + hataAciklamasi(h) + ".";
+        });
+        hataGoster("Bazı alanlar geçersiz (HTTP 422). Lütfen aşağıdaki alanları düzeltin:", maddeler);
+        $("durum").textContent = "Girdi hatası.";
+      } else if (s.durum === 503) {
+        hataGoster("Model şu anda yüklü değil (HTTP 503). " +
+          (s.veri && s.veri.detail ? s.veri.detail : "Sunucu yöneticisi modeli kaydetmeli."), []);
+        $("durum").textContent = "Model yüklü değil.";
+      } else {
+        hataGoster("Beklenmeyen bir yanıt alındı (HTTP " + s.durum + ").", []);
+        $("durum").textContent = "Hata.";
+      }
+    }).catch(function () {
+      hataGoster("Sunucuya ulaşılamadı. API'nin çalıştığından emin olun (uvicorn src.api:app).", []);
+      $("durum").textContent = "Bağlantı hatası.";
+    }).then(function () {
+      dugme.disabled = false;
+      if (!$("hata").hidden) { $("hata").setAttribute("tabindex", "-1"); $("hata").focus(); }
+    });
+  });
+
+  ornekYukle("ilk");
+  $("durum").textContent = "";
+})();
+</script>
+</body>
+</html>
