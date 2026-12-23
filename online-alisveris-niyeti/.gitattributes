@@ -1,2 +1,0 @@
-data/raw/*.csv -text
-models/*.joblib binary
